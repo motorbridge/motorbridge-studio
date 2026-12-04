@@ -30,6 +30,36 @@ const PROFILE_DEFAULT_MODEL = {
   'rebot-arm-robstride': 'rs-00',
 };
 
+// Per-joint motor models for mixed-model arms. The RS arm runs rs-06 on the
+// proximal joints 1-3 (kp_max 5000, kd_max 100, tmax 36) and rs-00 on the
+// distal joints 4-7 (kp_max 500, kd_max 5, tmax 17). RobStride exposes no
+// model/limits registers over CAN, so the model cannot be auto-detected —
+// and the model selects the MIT kp/kd/tau encoding basis: a wrong model
+// scales the physical gains by 10x with no error anywhere.
+const PROFILE_JOINT_MODELS = {
+  'rebot-arm-robstride': {
+    1: 'rs-06',
+    2: 'rs-06',
+    3: 'rs-06',
+    4: 'rs-00',
+    5: 'rs-00',
+    6: 'rs-00',
+    7: 'rs-00',
+  },
+};
+
+// Joint-level motor model for an arm profile. Falls back to the profile
+// default when the joint has no override.
+export function armJointModelForProfile(armModel, joint) {
+  const key = normalizeRobotArmModel(armModel);
+  const map = PROFILE_JOINT_MODELS[key];
+  const j = Number(joint);
+  if (map && Number.isInteger(j) && j >= 1 && map[j]) {
+    return map[j];
+  }
+  return armMotorModelForProfile(key);
+}
+
 export const ROBSTRIDE_FEEDBACK_IDS = [0xfd, 0xff, 0xfe];
 
 export const ROBOT_ARM_JOINTS = [
@@ -490,7 +520,7 @@ export function isProfileJointHit(hit, armModel, jointCfg) {
 export function buildRobotArmHit(jointCfg, armModel) {
   const profile = normalizeRobotArmModel(armModel);
   const vendor = armVendorForProfile(profile);
-  const motorModel = armMotorModelForProfile(profile);
+  const motorModel = armJointModelForProfile(profile, jointCfg.joint);
   return {
     vendor,
     model: motorModel,

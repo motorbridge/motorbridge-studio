@@ -5,7 +5,7 @@ import {
   ROBOT_ARM_JOINTS,
   ROBOT_ARM_MODELS,
   ROBSTRIDE_FEEDBACK_IDS,
-  armMotorModelForProfile,
+  armJointModelForProfile,
   armVendorForProfile,
   buildRobotArmHit,
   isProfileJointHit,
@@ -67,7 +67,7 @@ export function useRobotArmStudio({
 
   const ensureRobotArmCards = () => {
     const profile = normalizeRobotArmModel(robotArmModel);
-    const defaultMotorModel = armMotorModelForProfile(profile);
+    const isRsProfile = armVendorForProfile(profile) === 'robstride';
     const armHits = ROBOT_ARM_JOINTS.map((j) => buildRobotArmHit(j, profile));
 
     setHits((prev) => {
@@ -77,8 +77,15 @@ export function useRobotArmStudio({
         const idx = merged.findIndex((x) => jointCfg && isProfileJointHit(x, profile, jointCfg));
         if (idx >= 0) {
           const old = merged[idx];
+          // Per-joint profile model (mixed-model arms). Damiao scan results
+          // carry a real model_guess (limits are readable) — keep them.
+          // RobStride cannot detect its model over CAN, so the profile's
+          // per-joint value is authoritative and must override any stale
+          // model left on the hit by an earlier scan/config.
+          const jointModel = armJointModelForProfile(profile, h.joint);
           const keepModel = String(old.model || '').trim();
-          const resolvedModel = keepModel && keepModel !== 'auto' ? keepModel : defaultMotorModel;
+          const resolvedModel =
+            !isRsProfile && keepModel && keepModel !== 'auto' ? keepModel : jointModel;
           merged[idx] = {
             ...old,
             ...h,
@@ -90,8 +97,8 @@ export function useRobotArmStudio({
         } else {
           merged.push({
             ...h,
-            model: defaultMotorModel,
-            model_guess: defaultMotorModel,
+            model: h.model,
+            model_guess: h.model_guess,
             arm_profile: profile,
           });
         }
@@ -251,10 +258,14 @@ export function useRobotArmStudio({
       // slower Damiao probe (300ms scan) — so parallel probing reliably
       // misses a DM arm even when its motor is present at joint 1. Sequential
       // probing (like scanRobotArmAll does per joint) avoids the contention.
+      // record:false keeps the dual-vendor probe read-only: the losing
+      // vendor's failed probe must NOT create a phantom offline card. The
+      // winner's real cards are created below by the recorded confirmation
+      // loop, which covers ALL seven joints.
       const results = [];
       for (const p of profiles) {
         const hit = buildRobotArmHit(firstJoint, p);
-        results.push(await probeMotor(hit, probeOptionsForProfile(p, hit)));
+        results.push(await probeMotor(hit, { ...probeOptionsForProfile(p, hit), record: false }));
       }
       const onlineProfiles = profiles.filter((_, i) => results[i]);
 
@@ -288,7 +299,11 @@ export function useRobotArmStudio({
       );
 
       const offlineJoints = [];
-      for (let i = 1; i < ROBOT_ARM_JOINTS.length; i += 1) {
+      // Confirmation loop covers ALL joints (1..7), not just 2..7: the
+      // dual-vendor probe above was silent (record:false), so these recorded
+      // probes are what create the winner profile's seven real cards —
+      // joint 1 included.
+      for (let i = 0; i < ROBOT_ARM_JOINTS.length; i += 1) {
         const j = ROBOT_ARM_JOINTS[i];
         const ok = await runJointProbe({
           hit: buildRobotArmHit(j, winnerProfile),
@@ -308,6 +323,23 @@ export function useRobotArmStudio({
         markScanDone('robot-arm detect failed');
         return { vendor: winnerVendor, changed: false, failed: true, offlineJoints };
       }
+
+      // Single-arm invariant: all seven joints just proved online as
+      // winnerVendor, so OFFLINE arm-joint cards of the other vendor are
+      // leftovers from an earlier scan of the wrong profile (placeholders
+      // that never found a motor). Drop them so the card list only ever
+      // holds this arm's seven motors. Online cards of the other vendor are
+      // kept — a genuinely mixed bus is not ours to judge.
+      setHits((prev) =>
+        prev.filter(
+          (x) =>
+            !(
+              String(x.vendor) !== winnerVendor &&
+              !x.online &&
+              ROBOT_ARM_JOINTS.some((j) => Number(j.esc_id) === Number(x.esc_id))
+            )
+        )
+      );
 
       if (winnerProfile !== current) setRobotArmModel(winnerProfile);
       pushLog(

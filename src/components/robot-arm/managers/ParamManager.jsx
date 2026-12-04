@@ -394,7 +394,8 @@ export function ParamManager({
       if (res?.error) {
         setParamInfo(`${t('arm_params_export_failed')}: ${res.error}`);
       } else {
-        setParamInfo(`${t('arm_params_export_done')} (${res.okCount}/${res.total})`);
+        const skipNote = res?.skipped ? `, skip ${res.skipped}` : '';
+        setParamInfo(`${t('arm_params_export_done')} (${res.okCount}/${res.total}${skipNote})`);
       }
     } catch (e) {
       setParamInfo(`${t('arm_params_export_failed')}: ${e.message || e}`);

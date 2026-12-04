@@ -23,6 +23,18 @@ const isOfflineTimeout = (err) => {
   return /timeout|timed[-\s]?out|no (?:response|ack|reply)|ws not connected/i.test(msg);
 };
 
+// Matches errors where the firmware explicitly refused a single-parameter
+// read (RobStride type-17 status != 0, e.g. the 0x702C/0x702D/0x702E
+// calibration switches on current firmware): the parameter exists and is
+// writable, but cannot be read on this firmware. Distinct from a bus
+// failure — the export cell becomes "SKIP" and does not count against the
+// joint's ok flag, so the TSV still generates with those rows skipped
+// (same semantics as the 0.6.1 import fix: "rows skipped, import completes").
+const isReadRejected = (err) => {
+  const msg = String(err?.message || err || '');
+  return /read rejected by motor|read failed with status/i.test(msg);
+};
+
 // Tagged error thrown from inside the import loop to break out across the
 // nested try/catch blocks. Carries the identity of the motor that dropped.
 class ImportAbort extends Error {
@@ -687,7 +699,11 @@ export function useRobotArmOps({
                 };
                 break jointLoop;
               }
-              values[valueKey(def)] = `ERR:${ret?.error || 'read failed'}`;
+              // Firmware read-rejection (param exists, read unsupported on
+              // this firmware) exports as SKIP and does not fail the joint.
+              values[valueKey(def)] = isReadRejected(ret?.error)
+                ? `SKIP:${ret?.error || 'read rejected'}`
+                : `ERR:${ret?.error || 'read failed'}`;
             }
           }
         } catch (e) {
@@ -711,14 +727,15 @@ export function useRobotArmOps({
           await closeBusQuietly();
         }
       }
-      const failCount = exportDefs.filter((d) =>
-        String(values[valueKey(d)]).startsWith('ERR')
-      ).length;
+      const cellStr = (def) => String(values[valueKey(def)]);
+      const failCount = exportDefs.filter((d) => cellStr(d).startsWith('ERR')).length;
+      const skipCount = exportDefs.filter((d) => cellStr(d).startsWith('SKIP')).length;
       result[row.joint] = {
         ok: online && failCount === 0,
         online,
         values,
         failCount,
+        skipCount,
         total: exportDefs.length,
       };
       done += 1;
@@ -760,6 +777,7 @@ export function useRobotArmOps({
       if (Number.isFinite(v)) return String(v);
       if (typeof v === 'string') {
         if (v === 'ERR:offline') return 'offline';
+        if (v.startsWith('SKIP:')) return 'SKIP';
         if (v.startsWith('ERR:')) return 'ERR';
       }
       return '';
@@ -771,7 +789,7 @@ export function useRobotArmOps({
           '# vendor: damiao',
           `# joints: ${joints.join(', ')}`,
           `# writable params: ${exportDefs.length}`,
-          '# cell values: numeric | "ERR" (read failed) | "offline" (joint offline)',
+          '# cell values: numeric | "SKIP" (firmware read-rejected, row skipped on import) | "ERR" (read failed) | "offline" (joint offline)',
           '# priority: high = safety/motion/tuning-critical, review before import.',
           '# identity params (mstId/escId/timeout/canBr) are excluded and cannot be imported.',
           '# import: split each non-"#" line by tab; skip cells that are not numeric.',
@@ -802,7 +820,7 @@ export function useRobotArmOps({
           '# vendor: robstride',
           `# joints: ${joints.join(', ')}`,
           `# writable params: ${exportDefs.length}`,
-          '# cell values: numeric | "ERR" (read failed) | "offline" (joint offline)',
+          '# cell values: numeric | "SKIP" (firmware read-rejected, row skipped on import) | "ERR" (read failed) | "offline" (joint offline)',
           '# priority: high = safety/motion/tuning-critical, review before import.',
           '# import: split each non-"#" line by tab; skip cells that are not numeric.',
           '',
@@ -851,11 +869,18 @@ export function useRobotArmOps({
     }
 
     const doneOkCount = Object.values(result).filter((x) => x.ok).length;
+    const skippedCells = Object.values(result).reduce((n, x) => n + (x.skipCount || 0), 0);
+    if (skippedCells > 0) {
+      pushLog(
+        `robot-arm export params: ${skippedCells} cell(s) SKIP (firmware read-rejected, e.g. 0x702C/0x702D/0x702E)`,
+        'info'
+      );
+    }
     pushLog(
       `robot-arm export params done ok=${doneOkCount}/${total}`,
       doneOkCount === total ? 'ok' : 'err'
     );
-    return { okCount: doneOkCount, total, result };
+    return { okCount: doneOkCount, total, skipped: skippedCells, result };
   };
 
   // Import a TSV file OR a pre-parsed { joints, rows } structure back into the

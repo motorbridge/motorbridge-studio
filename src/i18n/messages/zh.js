@@ -34,6 +34,14 @@ export const zh = {
   help_dmserial_3:
     '串口名每个平台不同：Linux/macOS 在 /dev 下找 ttyACM、ttyUSB、tty.usbmodem 或 tty.usbserial；Windows 在设备管理器里看新增加的 COM 端口。',
   help_dmserial_gateway_cmd: 'dm-serial 网关启动命令（示例）',
+  help_center_mcuserial_title: '通用 MCU 串口转 CAN 桥（mcu-serial）',
+  help_mcuserial_1:
+    'mcu-serial 与 dm-serial 是两种协议：dm-serial 承载 Damiao 私有串口协议；mcu-serial 由桥固件透传经典 CAN 帧，适配经典 CAN 全品牌。',
+  help_mcuserial_2:
+    '支持厂商：damiao / robstride / myactuator / hightorque / huayi（hexfellow 为 CAN-FD-only 不适用）。串口路径不触发 CAN 依赖预检。',
+  help_mcuserial_3:
+    '串口名排查同 dm-serial：Linux/macOS 看 /dev 下 ttyACM、ttyUSB、tty.usbmodem；Windows 看设备管理器新增 COM 端口。桥固件在 bus-off / 发送失败 / 接收丢弃时会上报链路状态，网关 stderr 日志可见。',
+  help_mcuserial_gateway_cmd: 'mcu-serial 网关启动命令（示例，以 huayi 为例）',
   help_platform_linux: 'Linux',
   help_platform_macos: 'macOS',
   help_platform_windows: 'Windows',

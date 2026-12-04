@@ -79,6 +79,24 @@ describe('robstride parameter catalog helpers', () => {
     expect(canTo.values).toEqual({ 2: 0, 3: 20000 }); // J1 "ERR" skipped
   });
 
+  it('treats SKIP cells (firmware read-rejected at export) like ERR, not format errors', () => {
+    // 0x702C/0x702D/0x702E are rejected by current RS firmware on read
+    // (type-17 status 0x01); the exporter emits "SKIP" for them. The parser
+    // must skip those cells silently — a "SKIP" is not a malformed file.
+    const tsv = [
+      'param_id\ttype\tname\tdesc_zh\taccess\tpriority\tJ1\tJ2',
+      '0x7005\ti8\trun_mode\t控制模式\trw\thigh\t0\t1',
+      '0x702c\tu8\talveolous_open\t齿槽补偿开关\trw\tnormal\tSKIP\tSKIP',
+      '0x702e\tf32\tdcc_set\tPP模式减速度\trw\tnormal\tSKIP\t10',
+    ].join('\n');
+    const parsed = parseRobstrideParamsTsv(tsv);
+    expect(parsed.ok).toBe(true);
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.rows.map((r) => r.paramId)).toEqual([0x7005, 0x702e]);
+    const dcc = parsed.rows.find((r) => r.paramId === 0x702e);
+    expect(dcc.values).toEqual({ 2: 10 }); // J1 "SKIP" skipped, J2 numeric
+  });
+
   it('carries a Chinese description (descZh) for every catalog parameter', () => {
     for (const def of ROBSTRIDE_PARAM_CATALOG) {
       expect(typeof def.descZh).toBe('string');

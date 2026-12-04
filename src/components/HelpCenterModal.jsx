@@ -20,14 +20,24 @@ export function HelpCenterModal({ open, page, onClose }) {
     t('help_robot_5'),
     t('help_robot_6'),
   ];
-  const safetyItems = [t('help_safety_1'), t('help_safety_2'), t('help_safety_3'), t('help_safety_4')];
+  const safetyItems = [
+    t('help_safety_1'),
+    t('help_safety_2'),
+    t('help_safety_3'),
+    t('help_safety_4'),
+  ];
   const troubleshootItems = [
     t('help_troubleshoot_1'),
     t('help_troubleshoot_2'),
     t('help_troubleshoot_3'),
     t('help_troubleshoot_4'),
   ];
-  const quickStartItems = [t('help_quick_1'), t('help_quick_2'), t('help_quick_3'), t('help_quick_4')];
+  const quickStartItems = [
+    t('help_quick_1'),
+    t('help_quick_2'),
+    t('help_quick_3'),
+    t('help_quick_4'),
+  ];
   const canRestartCmd = `# Bring can0 up at 1 Mbit/s — use this to start the CAN bus.
 sudo ip link set can0 up type can bitrate 1000000
 
@@ -43,15 +53,15 @@ can_restart`;
       modeCmd(t('help_mode_router'), 'motorbridge-gateway -- --bind 127.0.0.1:9002'),
       modeCmd(
         t('help_mode_auto'),
-        `motorbridge-gateway -- --bind 127.0.0.1:9002 --transport auto --channel ${channel}`,
+        `motorbridge-gateway -- --bind 127.0.0.1:9002 --transport auto --channel ${channel}`
       ),
       modeCmd(
         t('help_mode_socketcan'),
-        `motorbridge-gateway -- --bind 127.0.0.1:9002 --transport socketcan --channel ${channel}`,
+        `motorbridge-gateway -- --bind 127.0.0.1:9002 --transport socketcan --channel ${channel}`
       ),
       modeCmd(
         t('help_mode_socketcanfd'),
-        `motorbridge-gateway -- --bind 127.0.0.1:9002 --transport socketcanfd --channel ${channel}`,
+        `motorbridge-gateway -- --bind 127.0.0.1:9002 --transport socketcanfd --channel ${channel}`
       ),
     ];
   };
@@ -92,6 +102,28 @@ can_restart`;
       gatewayCmd: `motorbridge-gateway -- --bind 127.0.0.1:9002 --vendor damiao --transport dm-serial --serial-port COM3 --serial-baud 921600 --dt-ms 20`,
     },
   ];
+  const mcuSerialByPlatform = [
+    {
+      name: t('help_platform_linux'),
+      gatewayCmd: `motorbridge-gateway -- \\
+  --bind 127.0.0.1:9002 --vendor huayi --transport mcu-serial \\
+  --serial-port /dev/ttyACM0 --serial-baud 921600 \\
+  --model huayi-joint --motor-id 1 \\
+  --dt-ms 20`,
+    },
+    {
+      name: t('help_platform_macos'),
+      gatewayCmd: `motorbridge-gateway -- \\
+  --bind 127.0.0.1:9002 --vendor huayi --transport mcu-serial \\
+  --serial-port /dev/tty.usbmodem14101 --serial-baud 921600 \\
+  --model huayi-joint --motor-id 1 \\
+  --dt-ms 20`,
+    },
+    {
+      name: t('help_platform_windows'),
+      gatewayCmd: `motorbridge-gateway -- --bind 127.0.0.1:9002 --vendor huayi --transport mcu-serial --serial-port COM3 --serial-baud 921600 --model huayi-joint --motor-id 1 --dt-ms 20`,
+    },
+  ];
   const glossaryItems = [
     { k: 'CAN_ID', v: t('help_glossary_esc') },
     { k: 'MASTER_ID', v: t('help_glossary_mst') },
@@ -104,7 +136,9 @@ can_restart`;
       <div className="helpCenterCard" onClick={(e) => e.stopPropagation()}>
         <div className="sectionTitle">
           <h2>{t('help_center_title')}</h2>
-          <span className="tip">{page === 'general' ? t('help_general_tag') : t('help_robot_tag')}</span>
+          <span className="tip">
+            {page === 'general' ? t('help_general_tag') : t('help_robot_tag')}
+          </span>
         </div>
         <p className="tip">{t('help_center_intro')}</p>
 
@@ -176,6 +210,29 @@ can_restart`;
                   </div>
                   <div className="helpCmdBlock">
                     <span className="helpCmdLabel">{t('help_dmserial_gateway_cmd')}</span>
+                    <pre>{item.gatewayCmd}</pre>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          <section className="helpCenterSection">
+            <h3>{t('help_center_mcuserial_title')}</h3>
+            <ul className="helpList">
+              <li>{t('help_mcuserial_1')}</li>
+              <li>{t('help_mcuserial_2')}</li>
+              <li>{t('help_mcuserial_3')}</li>
+            </ul>
+            <div className="helpPlatformGrid">
+              {mcuSerialByPlatform.map((item) => (
+                <article key={`mcu-${item.name}`} className="helpPlatformCard">
+                  <div className="helpPlatformHead">
+                    <b>{item.name}</b>
+                    <span className="chip">{t('help_center_mcuserial_title')}</span>
+                  </div>
+                  <div className="helpCmdBlock">
+                    <span className="helpCmdLabel">{t('help_mcuserial_gateway_cmd')}</span>
                     <pre>{item.gatewayCmd}</pre>
                   </div>
                 </article>

@@ -149,7 +149,8 @@ export function parseDamiaoParamsTsv(text) {
     const values = {};
     for (const jc of jointCols) {
       const raw = (cells[jc.col] || '').trim();
-      if (raw === '' || raw === 'ERR' || raw === 'offline') continue;
+      // SKIP = firmware read-rejected at export time — skip like ERR.
+      if (raw === '' || raw === 'ERR' || raw === 'SKIP' || raw === 'offline') continue;
       const num = Number(raw);
       if (!Number.isFinite(num)) {
         errors.push(`line ${i + 1}: J${jc.joint} non-numeric value "${raw}" for ${ridRaw}`);

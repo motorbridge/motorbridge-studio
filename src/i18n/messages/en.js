@@ -37,6 +37,14 @@ export const en = {
   help_dmserial_3:
     'Serial port names differ by platform: on Linux/macOS check /dev for ttyACM, ttyUSB, tty.usbmodem, or tty.usbserial; on Windows check the newly added COM port in Device Manager.',
   help_dmserial_gateway_cmd: 'dm-serial Gateway Command (Example)',
+  help_center_mcuserial_title: 'Generic MCU UART-to-CAN Bridge (mcu-serial)',
+  help_mcuserial_1:
+    'mcu-serial and dm-serial are different protocols: dm-serial carries the Damiao-only serial protocol; mcu-serial relays classic CAN frames through the bridge firmware and covers every classic-CAN vendor.',
+  help_mcuserial_2:
+    'Supported vendors: damiao / robstride / myactuator / hightorque / huayi (hexfellow is CAN-FD-only and not supported). The serial path skips the CAN runtime preflight.',
+  help_mcuserial_3:
+    'Serial port discovery is the same as dm-serial: on Linux/macOS check /dev for ttyACM, ttyUSB, tty.usbmodem; on Windows check the newly added COM port. The bridge reports link status on bus-off / TX failure / RX drop, visible in the gateway stderr log.',
+  help_mcuserial_gateway_cmd: 'mcu-serial Gateway Command (Example, huayi)',
   help_platform_linux: 'Linux',
   help_platform_macos: 'macOS',
   help_platform_windows: 'Windows',

@@ -773,18 +773,23 @@ export async function probeMotorOp({
     );
     const online = Boolean(found);
 
-    setHits((prev) =>
-      mergeHitsByVendor(prev, [
-        {
-          ...h,
-          ...(found || {}),
-          model,
-          online,
-          last_check_ms: Date.now(),
-          updated_at_ms: Date.now(),
-        },
-      ])
-    );
+    // record:false = read-only probe (arm auto-detect's dual-vendor probing):
+    // the hit is NOT written to the cards state, so probing a vendor whose
+    // motor does not exist cannot create a phantom card.
+    if (options?.record !== false) {
+      setHits((prev) =>
+        mergeHitsByVendor(prev, [
+          {
+            ...h,
+            ...(found || {}),
+            model,
+            online,
+            last_check_ms: Date.now(),
+            updated_at_ms: Date.now(),
+          },
+        ])
+      );
+    }
 
     pushLog(
       `probe ${h.vendor} ${toHex(h.esc_id)} ${online ? 'online' : 'offline'}`,
@@ -795,16 +800,18 @@ export async function probeMotorOp({
     }
     return online;
   } catch (e) {
-    setHits((prev) =>
-      mergeHitsByVendor(prev, [
-        {
-          ...h,
-          online: false,
-          last_check_ms: Date.now(),
-          updated_at_ms: Date.now(),
-        },
-      ])
-    );
+    if (options?.record !== false) {
+      setHits((prev) =>
+        mergeHitsByVendor(prev, [
+          {
+            ...h,
+            online: false,
+            last_check_ms: Date.now(),
+            updated_at_ms: Date.now(),
+          },
+        ])
+      );
+    }
     pushLog(`probe failed: ${e.message || e}`, 'err');
     if (options?.closeBusAfter !== false) {
       await closeBusQuietly();

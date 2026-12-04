@@ -24,7 +24,7 @@ npm install
 - Linux：提示 `canX/slcanX` 初始化与 `ip link up`
 - Windows：提示安装 PEAK PCAN 驱动与 `PCANBasic.dll`
 - macOS：提示安装 PCBUSB 运行时
-`dm-serial` 路径不触发上述 CAN 依赖检查。
+`dm-serial` / `mcu-serial` 串口路径不触发上述 CAN 依赖检查。
 
 ## 2）选择传输链路并启动 `ws_gateway`
 
@@ -131,6 +131,52 @@ motorbridge-gateway -- `
   --channel can0@1000000 `
   --dt-ms 20
 ```
+
+### C. 通用 MCU 串口转 CAN 桥（`mcu-serial`）
+
+当适配器是通用 MCU UART→CAN 桥固件（透传经典 CAN 帧）时使用。注意与 A 节的 `dm-serial` 是**两种协议**：`dm-serial` 承载 Damiao 私有串口协议，仅限 Damiao；`mcu-serial` 桥接任意经典 CAN 流量，适配经典 CAN 全品牌——`damiao` / `robstride` / `myactuator` / `hightorque` / `huayi`（hexfellow 为 CAN-FD-only，不适用）。
+
+参数与 `dm-serial` 相同（`--serial-port` / `--serial-baud`，波特率随桥固件，常用 921600）；串口名排查见 A 节提示。与 `dm-serial` 一样**不触发 CAN 依赖预检**——无需安装 PCAN/PCBUSB，也无需拉起 SocketCAN。
+
+Ubuntu（以 huayi 为例）：
+
+```bash
+motorbridge-gateway -- \
+  --bind 127.0.0.1:9002 \
+  --vendor huayi --transport mcu-serial \
+  --serial-port /dev/ttyACM0 --serial-baud 921600 \
+  --model huayi-joint --motor-id 1 \
+  --dt-ms 20
+```
+
+macOS（以 robstride 为例）：
+
+```bash
+motorbridge-gateway -- \
+  --bind 127.0.0.1:9002 \
+  --vendor robstride --transport mcu-serial \
+  --serial-port /dev/cu.usbmodemXXXX --serial-baud 921600 \
+  --model rs-00 --motor-id 127 --feedback-id 0xFD \
+  --dt-ms 20
+```
+
+Windows（PowerShell）：
+
+```powershell
+motorbridge-gateway -- `
+  --bind 127.0.0.1:9002 `
+  --vendor huayi --transport mcu-serial `
+  --serial-port COM3 --serial-baud 921600 `
+  --model huayi-joint --motor-id 1 `
+  --dt-ms 20
+```
+
+补充说明：
+
+- 串口权限：Linux 下若报权限错误，将当前用户加入 `dialout` 组（`sudo usermod -aG dialout $USER`）后重新登录，或临时 `sudo chmod a+rw /dev/ttyACM0`。
+- 链路状态：桥固件在 bus-off / 发送失败 / 接收丢弃时会主动上报结构化链路状态帧，网关解析后在 stderr 日志输出——联调时看到链路类日志先查桥与总线的物理层。
+- 运行时切换：也可不断开 Studio，直接发 WS 指令 `{"op":"set_target","vendor":"huayi","transport":"mcu-serial","serial_port":"/dev/ttyACM0","serial_baud":921600}` 切换目标；连接面板的 transport 字段随后会显示 `mcu-serial`（串口由网关管理，面板只读）。
+- 实时性：921600 波特率下 8 字节经典 CAN 帧经桥封装后线时间约百微秒量级，1kHz MIT 控制可行，多电机高频轮询会先在串口链路饱和。
 
 ## 3）启动前端
 

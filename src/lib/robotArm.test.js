@@ -6,7 +6,9 @@ import {
   REBOT_ARM_DAMIAO_DEFAULT_TEMPLATE,
   ROBSTRIDE_TEMPLATE_PARAM_IDS,
   DAMIAO_TEMPLATE_PARAM_RIDS,
+  armJointModelForProfile,
   buildDamiaoTemplateParsed,
+  buildRobotArmHit,
   jointLimitsForProfile,
   normalizeRobotArmModel,
 } from './robotArm';
@@ -15,6 +17,32 @@ describe('robotArm config', () => {
   it('normalizes aliases', () => {
     expect(normalizeRobotArmModel('reBot-Arm Lite')).toBe('rebot-arm-robstride');
     expect(normalizeRobotArmModel('7dof')).toBe('rebot-arm-damiao');
+  });
+
+  it('assigns per-joint motor models on the RS arm profile', () => {
+    // Mixed-model arm: proximal joints 1-3 rs-06, distal 4-7 rs-00. The
+    // model selects the MIT kp/kd/tau encoding basis (kp_max 5000 vs 500),
+    // so a wrong assignment scales the physical gains 10x silently.
+    expect(armJointModelForProfile('rebot-arm-robstride', 1)).toBe('rs-06');
+    expect(armJointModelForProfile('rebot-arm-robstride', 2)).toBe('rs-06');
+    expect(armJointModelForProfile('rebot-arm-robstride', 3)).toBe('rs-06');
+    expect(armJointModelForProfile('rebot-arm-robstride', 4)).toBe('rs-00');
+    expect(armJointModelForProfile('rebot-arm-robstride', 5)).toBe('rs-00');
+    expect(armJointModelForProfile('rebot-arm-robstride', 6)).toBe('rs-00');
+    expect(armJointModelForProfile('rebot-arm-robstride', 7)).toBe('rs-00');
+    // no override / unknown joint -> profile default
+    expect(armJointModelForProfile('rebot-arm-damiao', 3)).toBe('4310');
+    expect(armJointModelForProfile('rebot-arm-robstride', 0)).toBe('rs-00');
+  });
+
+  it('builds arm hits with the per-joint model', () => {
+    const j3 = buildRobotArmHit({ joint: 3, esc_id: 0x03 }, 'rebot-arm-robstride');
+    expect(j3.model).toBe('rs-06');
+    expect(j3.model_guess).toBe('rs-06');
+    const j5 = buildRobotArmHit({ joint: 5, esc_id: 0x05 }, 'rebot-arm-robstride');
+    expect(j5.model).toBe('rs-00');
+    const j2 = buildRobotArmHit({ joint: 2, esc_id: 0x02 }, 'rebot-arm-damiao');
+    expect(j2.model).toBe('4310');
   });
 
   it('contains joint limits for all joints', () => {

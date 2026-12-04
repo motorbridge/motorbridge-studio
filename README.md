@@ -125,6 +125,70 @@ motorbridge-gateway -- `
   --dt-ms 20
 ```
 
+### C. Generic MCU UART-to-CAN bridge (`mcu-serial`)
+
+Use this when the adapter is a generic MCU UART-to-CAN bridge firmware relaying
+classic CAN frames. Note it is a **different protocol** from section A's
+`dm-serial`: `dm-serial` carries the Damiao-only serial protocol, while
+`mcu-serial` relays arbitrary classic CAN traffic and covers every classic-CAN
+vendor — `damiao` / `robstride` / `myactuator` / `hightorque` / `huayi`
+(hexfellow is CAN-FD-only and not supported).
+
+Arguments match `dm-serial` (`--serial-port` / `--serial-baud`; the baud rate
+follows the bridge firmware, commonly 921600). See section A for serial port
+name discovery. Like `dm-serial`, it **skips the CAN runtime preflight** — no
+PCAN/PCBUSB install, no SocketCAN setup.
+
+Ubuntu (huayi example):
+
+```bash
+motorbridge-gateway -- \
+  --bind 127.0.0.1:9002 \
+  --vendor huayi --transport mcu-serial \
+  --serial-port /dev/ttyACM0 --serial-baud 921600 \
+  --model huayi-joint --motor-id 1 \
+  --dt-ms 20
+```
+
+macOS (robstride example):
+
+```bash
+motorbridge-gateway -- \
+  --bind 127.0.0.1:9002 \
+  --vendor robstride --transport mcu-serial \
+  --serial-port /dev/cu.usbmodemXXXX --serial-baud 921600 \
+  --model rs-00 --motor-id 127 --feedback-id 0xFD \
+  --dt-ms 20
+```
+
+Windows (PowerShell):
+
+```powershell
+motorbridge-gateway -- `
+  --bind 127.0.0.1:9002 `
+  --vendor huayi --transport mcu-serial `
+  --serial-port COM3 --serial-baud 921600 `
+  --model huayi-joint --motor-id 1 `
+  --dt-ms 20
+```
+
+Notes:
+
+- Serial permissions: on Linux, add yourself to the `dialout` group
+  (`sudo usermod -aG dialout $USER`, then re-login), or temporarily
+  `sudo chmod a+rw /dev/ttyACM0`.
+- Link status: the bridge firmware proactively reports structured link status
+  on bus-off / TX failure / RX drop; the gateway parses it and logs to stderr —
+  when link-level logs appear during bring-up, check the bridge and bus
+  physical layer first.
+- Runtime switching: you can switch without disconnecting Studio by sending
+  `{"op":"set_target","vendor":"huayi","transport":"mcu-serial","serial_port":"/dev/ttyACM0","serial_baud":921600}`;
+  the connection panel's transport field then shows `mcu-serial` (the serial
+  port is gateway-managed and read-only in the panel).
+- Realtime budget: at 921600 baud an 8-byte classic CAN frame takes roughly a
+  hundred microseconds of wire time through the bridge — 1 kHz MIT control is
+  feasible, but multi-motor high-rate polling saturates the serial link first.
+
 ## 3) Start Frontend
 
 ```bash

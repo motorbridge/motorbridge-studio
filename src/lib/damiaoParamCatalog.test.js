@@ -41,6 +41,20 @@ describe('damiao parameter catalog helpers', () => {
     expect(acc.values).toEqual({ 2: 1.0, 3: 2.0 }); // J1 "ERR" skipped
   });
 
+  it('treats SKIP cells (firmware read-rejected at export) like ERR, not format errors', () => {
+    const tsv = [
+      'rid\ttype\tname\tdesc_zh\tgroup\tpriority\tJ1\tJ2',
+      '10\tu32\tCTRL_MODE\t\tcore\thigh\t2\t2',
+      '4\tf32\tACC\t\tadvanced\tnormal\tSKIP\t1.0',
+    ].join('\n');
+    const parsed = parseDamiaoParamsTsv(tsv);
+    expect(parsed.ok).toBe(true);
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.rows.map((r) => r.rid)).toEqual([10, 4]);
+    const acc = parsed.rows.find((r) => r.rid === 4);
+    expect(acc.values).toEqual({ 2: 1.0 }); // J1 "SKIP" skipped
+  });
+
   it('never imports the four identity params even if present in the TSV', () => {
     // mstId(7) / escId(8) / timeout(9) / canBr(35) are identity-group registers.
     const tsv = [

@@ -36,6 +36,14 @@ export const es = {
   help_dmserial_3:
     'Los nombres de puerto cambian por plataforma: en Linux/macOS revise /dev para ttyACM, ttyUSB, tty.usbmodem o tty.usbserial; en Windows revise el nuevo puerto COM en el Administrador de dispositivos.',
   help_dmserial_gateway_cmd: 'Comando de Gateway dm-serial (Ejemplo)',
+  help_center_mcuserial_title: 'Puente MCU UART-a-CAN genérico (mcu-serial)',
+  help_mcuserial_1:
+    'mcu-serial y dm-serial son protocolos distintos: dm-serial transporta el protocolo serial exclusivo de Damiao; mcu-serial retransmite tramas CAN clásicas mediante el firmware del puente y cubre todos los fabricantes de CAN clásico.',
+  help_mcuserial_2:
+    'Fabricantes soportados: damiao / robstride / myactuator / hightorque / huayi (hexfellow es solo CAN-FD y no aplica). La ruta serial omite la verificación de dependencias CAN.',
+  help_mcuserial_3:
+    'El puerto serie se descubre igual que en dm-serial: en Linux/macOS revise /dev para ttyACM, ttyUSB, tty.usbmodem; en Windows revise el nuevo puerto COM. El puente reporta el estado del enlace en bus-off / fallo de TX / pérdida de RX, visible en el log stderr del gateway.',
+  help_mcuserial_gateway_cmd: 'Comando de Gateway mcu-serial (Ejemplo, huayi)',
   help_platform_linux: 'Linux',
   help_platform_macos: 'macOS',
   help_platform_windows: 'Windows',

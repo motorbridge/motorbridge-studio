@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   invalidControlFields,
   mapParamStreamToHit,
   mapResponseToHit,
   probeHitMatchesTarget,
+  probeMotorOp,
 } from './motorStudioOps';
 
 describe('motor studio ops', () => {
@@ -129,5 +130,46 @@ describe('motor studio ops', () => {
         acceptAnyFeedbackId: true,
       })
     ).toBe(false);
+  });
+
+  it('probeMotorOp record:false stays read-only (no phantom cards on failed probes)', async () => {
+    // Arm auto-detect dual-vendor probing: the losing vendor's probe fails,
+    // and with record:false the failure must not write an offline hit into
+    // the cards state (the phantom-card bug).
+    const setHits = vi.fn();
+    const pushLog = vi.fn();
+    const hit = { vendor: 'damiao', model: '4310', esc_id: 1, mst_id: 0x11 };
+    const ret = await probeMotorOp({
+      h: hit,
+      vendors: {},
+      setTargetFor: async () => {},
+      sendCmd: async () => {
+        throw new Error('no damiao motor at joint 1');
+      },
+      setHits,
+      closeBusQuietly: async () => {},
+      pushLog,
+      options: { fastProbe: true, record: false },
+    });
+    expect(ret).toBe(false);
+    expect(setHits).not.toHaveBeenCalled();
+    expect(pushLog).toHaveBeenCalled(); // probe result still logged
+
+    // Failure WITHOUT record:false keeps the legacy behavior: hit recorded.
+    const setHits2 = vi.fn();
+    const ret2 = await probeMotorOp({
+      h: hit,
+      vendors: {},
+      setTargetFor: async () => {},
+      sendCmd: async () => {
+        throw new Error('no damiao motor at joint 1');
+      },
+      setHits: setHits2,
+      closeBusQuietly: async () => {},
+      pushLog: vi.fn(),
+      options: { fastProbe: true },
+    });
+    expect(ret2).toBe(false);
+    expect(setHits2).toHaveBeenCalledTimes(1);
   });
 });
