@@ -553,41 +553,37 @@ export async function controlMotorOp({
   }
 }
 
-export async function zeroMotorOp({
-  h,
-  controls,
-  vendors,
-  setTargetFor,
-  sendCmd,
-  setHits,
-  pushLog,
-}) {
-  const c = controls[motorKey(h)] || defaultControlsForHit(h);
+export async function zeroMotorOp({ h, setControls, vendors, setTargetFor, sendCmd, setHits, pushLog }) {
   const isRobstride = String(h?.vendor) === 'robstride';
-  if (!isRobstride && !c.enabled) {
-    pushLog(`zero blocked ${h.vendor} ${toHex(h.esc_id)}: enable first`, 'err');
-    return false;
-  }
 
   try {
     await setTargetFor(h.vendor, modelForHit(h, vendors), h.esc_id, h.mst_id);
     let nextHit = { ...h, updated_at_ms: Date.now() };
 
-    if (isRobstride) {
-      // RobStride zeroing is more reliable in disabled state.
-      const disableRet = await sendCmd(
-        'disable',
-        { vendor: h.vendor, motor_id: h.esc_id, feedback_id: h.mst_id },
-        CMD_TIMEOUTS.controlMs
+    // Every vendor's zeroing protocol requires (or prefers) the disabled
+    // state: Damiao's set_zero_position frame is only accepted while disabled
+    // (and the Rust driver rejects it otherwise), Huayi's 3001h preset needs
+    // CiA402 Switch On Disabled, and RobStride zeroing is more reliable when
+    // disabled. One uniform pre-disable for all vendors — no UI-state gate.
+    const disableRet = await sendCmd(
+      'disable',
+      { vendor: h.vendor, motor_id: h.esc_id, feedback_id: h.mst_id },
+      CMD_TIMEOUTS.controlMs
+    );
+    if (!disableRet.ok) {
+      pushLog(
+        `zero ${h.vendor} ${toHex(h.esc_id)} pre-disable failed: ${disableRet.error || 'unknown'}`,
+        'err'
       );
-      if (!disableRet.ok) {
-        pushLog(
-          `zero ${h.vendor} ${toHex(h.esc_id)} pre-disable failed: ${disableRet.error || 'unknown'}`,
-          'err'
-        );
-      }
-      await sleepMs(80);
     }
+    if (typeof setControls === 'function') {
+      const key = motorKey(h);
+      setControls((prev) => ({
+        ...prev,
+        [key]: { ...(prev[key] || defaultControlsForHit(h)), enabled: false },
+      }));
+    }
+    await sleepMs(isRobstride ? 80 : 60);
 
     const zeroRet = await sendCmd(
       'set_zero_position',
@@ -595,9 +591,7 @@ export async function zeroMotorOp({
       CMD_TIMEOUTS.controlMs
     );
     if (!zeroRet.ok) throw new Error(zeroRet.error || 'set_zero_position failed');
-    if (isRobstride) {
-      await sleepMs(120);
-    }
+    await sleepMs(isRobstride ? 120 : 60);
 
     const storeRet = await sendCmd(
       'store_parameters',

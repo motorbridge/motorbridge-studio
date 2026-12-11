@@ -106,22 +106,20 @@ can_restart`;
     {
       name: t('help_platform_linux'),
       gatewayCmd: `motorbridge-gateway -- \\
-  --bind 127.0.0.1:9002 --vendor huayi --transport mcu-serial \\
+  --bind 127.0.0.1:9002 --transport mcu-serial \\
   --serial-port /dev/ttyACM0 --serial-baud 921600 \\
-  --model huayi-joint --motor-id 1 \\
   --dt-ms 20`,
     },
     {
       name: t('help_platform_macos'),
       gatewayCmd: `motorbridge-gateway -- \\
-  --bind 127.0.0.1:9002 --vendor huayi --transport mcu-serial \\
+  --bind 127.0.0.1:9002 --transport mcu-serial \\
   --serial-port /dev/tty.usbmodem14101 --serial-baud 921600 \\
-  --model huayi-joint --motor-id 1 \\
   --dt-ms 20`,
     },
     {
       name: t('help_platform_windows'),
-      gatewayCmd: `motorbridge-gateway -- --bind 127.0.0.1:9002 --vendor huayi --transport mcu-serial --serial-port COM3 --serial-baud 921600 --model huayi-joint --motor-id 1 --dt-ms 20`,
+      gatewayCmd: `motorbridge-gateway -- --bind 127.0.0.1:9002 --transport mcu-serial --serial-port COM3 --serial-baud 921600 --dt-ms 20`,
     },
   ];
   const glossaryItems = [

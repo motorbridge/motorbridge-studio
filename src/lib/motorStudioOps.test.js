@@ -5,6 +5,7 @@ import {
   mapResponseToHit,
   probeHitMatchesTarget,
   probeMotorOp,
+  zeroMotorOp,
 } from './motorStudioOps';
 
 describe('motor studio ops', () => {
@@ -171,5 +172,62 @@ describe('motor studio ops', () => {
     });
     expect(ret2).toBe(false);
     expect(setHits2).toHaveBeenCalledTimes(1);
+  });
+
+  it('zeroMotorOp sends disable before set_zero_position regardless of UI enabled state', async () => {
+    // The Damiao zeroing protocol (and Huayi CiA402 preset) requires the
+    // disabled state; the old flow gated on the UI `enabled` flag instead and
+    // demanded "enable all first" before zero-all. Now the op itself disables
+    // the motor first — no UI gate, works for a never-enabled motor.
+    const hit = { vendor: 'damiao', model: '4310', esc_id: 3, mst_id: 0x11 };
+    const ops = [];
+    const sendCmd = vi.fn(async (op) => {
+      ops.push(op);
+      return { ok: true, data: { pos: 0 } };
+    });
+    const setControls = vi.fn((fn) => fn({}));
+    const setHits = vi.fn();
+    const pushLog = vi.fn();
+
+    const ret = await zeroMotorOp({
+      h: hit,
+      controls: {},
+      setControls,
+      vendors: {},
+      setTargetFor: async () => {},
+      sendCmd,
+      setHits,
+      pushLog,
+    });
+
+    expect(ret).toBe(true);
+    // Order contract: disable → set_zero_position → store_parameters.
+    expect(ops).toEqual(['disable', 'set_zero_position', 'store_parameters']);
+    // The UI control state must reflect the hardware state after pre-disable.
+    expect(setControls).toHaveBeenCalled();
+    expect(setHits).toHaveBeenCalled();
+  });
+
+  it('zeroMotorOp marks the UI control disabled after pre-disable', async () => {
+    const hit = { vendor: 'robstride', model: 'rs-00', esc_id: 2, mst_id: 0xfd };
+    let controlsState = {};
+    const sendCmd = vi.fn(async () => ({ ok: true, data: { pos: 0.01 } }));
+    const setControls = vi.fn((fn) => {
+      controlsState = fn(controlsState);
+    });
+
+    const ret = await zeroMotorOp({
+      h: hit,
+      controls: {},
+      setControls,
+      vendors: {},
+      setTargetFor: async () => {},
+      sendCmd,
+      setHits: vi.fn(),
+      pushLog: vi.fn(),
+    });
+
+    expect(ret).toBe(true);
+    expect(controlsState['robstride:2:253'].enabled).toBe(false);
   });
 });

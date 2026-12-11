@@ -153,6 +153,7 @@ export function useMotorControl({
     zeroMotorOp({
       h,
       controls,
+      setControls,
       vendors,
       setTargetFor,
       sendCmd,

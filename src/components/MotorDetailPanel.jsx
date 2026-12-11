@@ -996,7 +996,7 @@ export function MotorDetailPanel({
         <button
           disabled={!connected}
           onClick={() => zeroMotor(activeMotor)}
-          title={activeControl.enabled ? '' : t('zero_requires_enable')}
+          title={t('zero_disables_first')}
         >
           {t('zero_set')}
         </button>
@@ -1019,8 +1019,8 @@ export function MotorDetailPanel({
           {t('refresh_state')}
         </button>
       </div>
-      {connected && !activeControl.enabled && (
-        <div className="tip">{t('zero_requires_enable')}</div>
+      {connected && (
+        <div className="tip">{t('zero_disables_first')}</div>
       )}
       {!connected && <div className="tip">{t('connect_ws_first')}</div>}
     </>

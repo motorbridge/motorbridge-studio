@@ -43,7 +43,7 @@ export const es = {
     'Fabricantes soportados: damiao / robstride / myactuator / hightorque / huayi (hexfellow es solo CAN-FD y no aplica). La ruta serial omite la verificación de dependencias CAN.',
   help_mcuserial_3:
     'El puerto serie se descubre igual que en dm-serial: en Linux/macOS revise /dev para ttyACM, ttyUSB, tty.usbmodem; en Windows revise el nuevo puerto COM. El puente reporta el estado del enlace en bus-off / fallo de TX / pérdida de RX, visible en el log stderr del gateway.',
-  help_mcuserial_gateway_cmd: 'Comando de Gateway mcu-serial (Ejemplo, huayi)',
+  help_mcuserial_gateway_cmd: 'Comando de Gateway mcu-serial (Ejemplo; el fabricante y el ID del motor se eligen en la interfaz)',
   help_platform_linux: 'Linux',
   help_platform_macos: 'macOS',
   help_platform_windows: 'Windows',
@@ -395,7 +395,7 @@ export const es = {
   verify: 'Verificar',
   set_id: 'Set CAN_ID',
   refresh_state: 'Actualizar estado',
-  zero_requires_enable: 'Primero habilita el motor y luego calibra el cero.',
+  zero_disables_first: 'El calibrado se realiza con el motor deshabilitado: primero se deshabilita automáticamente, luego se escribe y guarda el cero.',
   status_name: 'Nombre de estado',
   t_mos: 'T_MOS(°C)',
   t_rotor: 'T_Rotor(°C)',

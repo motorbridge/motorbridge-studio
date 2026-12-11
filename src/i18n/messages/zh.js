@@ -41,7 +41,7 @@ export const zh = {
     '支持厂商：damiao / robstride / myactuator / hightorque / huayi（hexfellow 为 CAN-FD-only 不适用）。串口路径不触发 CAN 依赖预检。',
   help_mcuserial_3:
     '串口名排查同 dm-serial：Linux/macOS 看 /dev 下 ttyACM、ttyUSB、tty.usbmodem；Windows 看设备管理器新增 COM 端口。桥固件在 bus-off / 发送失败 / 接收丢弃时会上报链路状态，网关 stderr 日志可见。',
-  help_mcuserial_gateway_cmd: 'mcu-serial 网关启动命令（示例，以 huayi 为例）',
+  help_mcuserial_gateway_cmd: 'mcu-serial 网关启动命令（示例，厂商与电机 ID 由页面选择）',
   help_platform_linux: 'Linux',
   help_platform_macos: 'macOS',
   help_platform_windows: 'Windows',
@@ -369,7 +369,7 @@ export const zh = {
   verify: '校验',
   set_id: '设置 CAN_ID',
   refresh_state: '刷新状态',
-  zero_requires_enable: '请先点击使能，再执行校零。',
+  zero_disables_first: '校零会在失能状态下执行：电机将先自动失能，再写入零点并保存。',
   status_name: '状态名称',
   t_mos: 'T_MOS(°C)',
   t_rotor: 'T_Rotor(°C)',

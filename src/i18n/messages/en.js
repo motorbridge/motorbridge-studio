@@ -44,7 +44,7 @@ export const en = {
     'Supported vendors: damiao / robstride / myactuator / hightorque / huayi (hexfellow is CAN-FD-only and not supported). The serial path skips the CAN runtime preflight.',
   help_mcuserial_3:
     'Serial port discovery is the same as dm-serial: on Linux/macOS check /dev for ttyACM, ttyUSB, tty.usbmodem; on Windows check the newly added COM port. The bridge reports link status on bus-off / TX failure / RX drop, visible in the gateway stderr log.',
-  help_mcuserial_gateway_cmd: 'mcu-serial Gateway Command (Example, huayi)',
+  help_mcuserial_gateway_cmd: 'mcu-serial Gateway Command (Example; vendor and motor ID are chosen in the UI)',
   help_platform_linux: 'Linux',
   help_platform_macos: 'macOS',
   help_platform_windows: 'Windows',
@@ -387,7 +387,7 @@ export const en = {
   verify: 'Verify',
   set_id: 'Set CAN_ID',
   refresh_state: 'Refresh State',
-  zero_requires_enable: 'Enable motor first, then run zero calibration.',
+  zero_disables_first: 'Zeroing runs in the disabled state: the motor is auto-disabled first, then the zero point is written and saved.',
   status_name: 'Status Name',
   t_mos: 'T_MOS(°C)',
   t_rotor: 'T_Rotor(°C)',
